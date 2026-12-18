@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-bg text-dark font-sans; }
+
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-navy text-white px-5 py-3 font-medium hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition; }
+.btn2 { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-lb text-navy px-5 py-3 font-medium hover:bg-sel disabled:opacity-40 disabled:cursor-not-allowed transition; }
+.btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-red text-red-800 px-5 py-3 font-medium hover:opacity-90 disabled:opacity-40 transition; }
+.card { @apply bg-white rounded-2xl p-4 shadow-sm; }
+.inp { @apply w-full rounded-2xl bg-white border border-sel px-4 py-3 outline-none focus:border-navy; }
