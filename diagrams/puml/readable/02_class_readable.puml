@@ -1,0 +1,175 @@
+@startuml
+title Class Diagram: SAKANAK Domain Model
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam shadowing false
+skinparam backgroundColor White
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor Black
+
+class User {
+  - _id: ObjectId
+  - fullName: String
+  - email: String
+  - password: String
+  - phone: String
+  - phoneHash: String
+  - role: RoleEnum
+  - gender: GenderEnum
+  - language: LanguageEnum
+  - confirmEmail: Date
+  - changeCredentialTime: Date
+  - verifiedAt: Date
+  + signup(inputs: SignupInput): User
+  + confirmEmail(email: String, otp: String): void
+  + login(identifier: String, password: String): Credentials
+  + updateProfile(body: ProfileInput): User
+  + switchRole(role: RoleEnum): RoleEnum
+}
+
+class Student {
+  - university: UniversityEnum
+  - faculty: String
+  - studentId: String
+  + search(query: String, limit: int): SearchResult
+}
+
+class Owner {
+  + responseRate(): double
+}
+
+class Admin {
+  + verifyUser(userId: ObjectId, verified: boolean): boolean
+}
+
+class EmergencyContact {
+  - name: String
+  - relation: String
+  - phone: String
+}
+
+class Property {
+  - _id: ObjectId
+  - title: String
+  - type: PropertyTypeEnum
+  - price: double
+  - university: UniversityEnum
+  - area: String
+  - city: String
+  - address: String
+  - location: GeoPoint
+  - genderPolicy: GenderPolicyEnum
+  - photos: String[]
+  - bedsTotal: int
+  - status: PropertyStatusEnum
+  - rejectReason: String
+  - verifiedAt: Date
+  + create(title: String, type: PropertyTypeEnum, price: double): Property
+  + update(body: PropertyInput): Property
+  + submit(): Property
+  + review(decision: String, reason: String): PropertyStatusEnum
+  + remove(): void
+}
+
+class Room {
+  - _id: ObjectId
+  - name: String
+  - label: String
+  + addRoom(name: String, beds: BedInput[]): Room
+  + deleteRoom(roomId: ObjectId): void
+}
+
+class Bed {
+  - _id: ObjectId
+  - label: String
+  - price: double
+  - status: BedStatusEnum
+  + addBed(roomId: ObjectId, price: double): Bed
+  + updateBed(price: double): Bed
+  + deleteBed(bedId: ObjectId): void
+  + confirmMoveIn(): Bed
+  + confirmMoveOut(): Bed
+}
+
+class Booking {
+  - _id: ObjectId
+  - code: String
+  - moveInDate: Date
+  - durationMonths: int
+  - pricePerMonth: double
+  - status: BookingStatusEnum
+  - rejectReason: String
+  - approvedAt: Date
+  - movedInAt: Date
+  - movedOutAt: Date
+  + create(bedId: ObjectId, moveInDate: Date, durationMonths: int): Booking
+  + approve(): Booking
+  + reject(reason: String): Booking
+  + cancel(): BookingStatusEnum
+}
+
+class Favorite {
+  - _id: ObjectId
+  - createdAt: Date
+  + add(propertyId: ObjectId): void
+  + remove(propertyId: ObjectId): void
+}
+
+class Group {
+  - _id: ObjectId
+  - name: String
+  - university: UniversityEnum
+  - area: String
+  - rentPerPerson: double
+  - maxMembers: int
+  + create(body: GroupInput): Group
+  + join(): Group
+  + accept(studentId: ObjectId): Group
+  + decline(studentId: ObjectId): Group
+  + leave(): Group
+}
+
+class Notification {
+  - _id: ObjectId
+  - type: NotificationTypeEnum
+  - title: String
+  - body: String
+  - isRead: boolean
+  + notify(): void
+  + markRead(): void
+}
+
+class Faq {
+  - _id: ObjectId
+  - question: String
+  - answer: String
+  - language: LanguageEnum
+  - isActive: boolean
+  + createFaq(body: FaqInput): Faq
+  + updateFaq(body: FaqInput): Faq
+  + removeFaq(): void
+}
+
+User <|-- Admin
+User <|-- Owner
+User <|-- Student
+
+User "1" *-- "0..1" EmergencyContact : has
+User "1" -- "0..*" Notification : receives
+Admin "0..*" -- "0..*" Faq : manages
+Admin "0..*" -- "0..*" Property : reviews
+Owner "1" -- "0..*" Property : lists
+Property "1" *-- "0..10" Room : contains
+Room "1" *-- "0..30" Bed : contains
+Bed "1" -- "0..*" Booking : is requested in
+Owner "1" -- "0..*" Booking : answers
+Property "1" -- "0..*" Favorite : is saved in
+Booking "0..*" -- "1" Student : is made by
+Bed "0..*" -- "0..1" Student : is occupied by
+Favorite "0..*" -- "1" Student : is saved by
+Group "0..3" -- "1" Student : is created by
+Group "0..*" o-- "1..8" Student : has members
+@enduml

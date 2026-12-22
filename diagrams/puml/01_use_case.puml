@@ -1,0 +1,92 @@
+@startuml
+title Use Case Diagram: SAKANAK Student Housing System
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam shadowing false
+skinparam backgroundColor White
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor Black
+skinparam usecaseBorderColor Black
+skinparam usecaseBackgroundColor LightBlue
+skinparam actorBorderColor Black
+
+actor User
+actor Student
+actor Owner
+actor Admin
+
+Student --|> User
+Owner --|> User
+Admin --|> User
+
+rectangle "SAKANAK" {
+  usecase "Reset Password" as UC1
+  usecase "Manage Profile" as UC2
+  usecase "Track Notifications" as UC3
+  usecase "Register Account" as UC4
+  usecase "Verify Email Code" as UC5
+
+  usecase "Explore Listings" as UC6
+  usecase "Search with AI Assistant" as UC7
+  usecase "Recheck Live Data" as UC8
+  usecase "Save Favorite" as UC9
+  usecase "Request Booking" as UC10
+  usecase "Check Booking Eligibility" as UC11
+  usecase "Track Bookings" as UC12
+  usecase "Cancel Booking" as UC13
+  usecase "Join Roommate Group" as UC14
+
+  usecase "Publish Listing" as UC15
+  usecase "Validate Listing Completeness" as UC16
+  usecase "Answer Booking Request" as UC17
+  usecase "Approve Booking" as UC18
+  usecase "Reject Booking" as UC19
+  usecase "Hold Bed" as UC20
+  usecase "Reject Rival Requests" as UC21
+  usecase "Confirm Move-In" as UC22
+  usecase "Confirm Move-Out" as UC23
+  usecase "Track Occupancy" as UC24
+  usecase "Export Tenant Roster" as UC25
+
+  usecase "Review Listing" as UC26
+  usecase "Verify User" as UC27
+  usecase "Manage FAQs" as UC28
+  usecase "Synchronize AI Index" as UC29
+
+  UC1 ..> UC5 : <<include>>
+  UC4 ..> UC5 : <<include>>
+  UC7 ..> UC8 : <<include>>
+  UC9 ..> UC6 : <<extend>>
+  UC10 ..> UC11 : <<include>>
+  UC13 ..> UC12 : <<extend>>
+  UC15 ..> UC16 : <<include>>
+  UC18 --|> UC17
+  UC19 --|> UC17
+  UC18 ..> UC20 : <<include>>
+  UC21 ..> UC18 : <<extend>>
+  UC25 ..> UC24 : <<extend>>
+}
+
+User -- UC1
+User -- UC2
+User -- UC3
+Student -- UC4
+Student -- UC6
+Student -- UC7
+Student -- UC10
+Student -- UC12
+Student -- UC14
+Owner -- UC4
+Owner -- UC15
+Owner -- UC17
+Owner -- UC22
+Owner -- UC23
+Owner -- UC24
+Admin -- UC26
+Admin -- UC27
+Admin -- UC28
+Admin -- UC29
+@enduml

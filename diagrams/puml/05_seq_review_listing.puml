@@ -1,0 +1,44 @@
+@startuml
+title Sequence Diagram: Review Listing
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam shadowing false
+skinparam backgroundColor White
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor Black
+
+actor Admin
+participant PropertyController
+participant PropertyService
+participant PropertyRepo
+participant AiSyncService
+participant NotificationService
+
+Admin -> PropertyController : PATCH /property/:propertyId/review
+PropertyController -> PropertyService : review(propertyId, { decision, reason })
+
+alt decision is approve and listing is under review
+  PropertyService -> PropertyRepo : findOneAndUpdate(underReview to active)
+  PropertyRepo --> PropertyService : property
+  PropertyService ->> AiSyncService : syncProperty(propertyId)
+  note right of AiSyncService : not awaited: an AI failure\nnever blocks the review
+  PropertyService -> NotificationService : notify(owner, "Listing verified")
+  NotificationService --> PropertyService : void
+  PropertyService --> PropertyController : _id, status active
+  PropertyController --> Admin : 200 OK
+else decision is reject and listing is under review
+  PropertyService -> PropertyRepo : findOneAndUpdate(underReview to rejected, reason)
+  PropertyRepo --> PropertyService : property
+  PropertyService -> NotificationService : notify(owner, "Listing rejected")
+  NotificationService --> PropertyService : void
+  PropertyService --> PropertyController : _id, status rejected
+  PropertyController --> Admin : 200 OK
+else listing not found or not under review
+  PropertyService -> PropertyRepo : findOneAndUpdate(...)
+  PropertyRepo --> PropertyService : null
+  PropertyService --> PropertyController : NotFoundException
+  PropertyController --> Admin : 404 Not Found
+end
+@enduml

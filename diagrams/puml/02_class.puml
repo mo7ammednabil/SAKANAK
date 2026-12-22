@@ -1,0 +1,162 @@
+@startuml
+title Class Diagram: SAKANAK Domain Model
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam shadowing false
+skinparam backgroundColor White
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor Black
+
+class Group {
+  - _id: ObjectId
+  - name: String
+  - university: UniversityEnum
+  - area: String
+  - rentPerPerson: double
+  - maxMembers: int
+  + create(body: GroupInput): Group
+  + join(): Group
+  + accept(studentId: ObjectId): Group
+  + decline(studentId: ObjectId): Group
+  + leave(): Group
+}
+class Owner {
+  + responseRate(): double
+}
+class Notification {
+  - _id: ObjectId
+  - type: NotificationTypeEnum
+  - title: String
+  - body: String
+  - isRead: boolean
+  + notify(): void
+  + markRead(): void
+}
+class Bed {
+  - _id: ObjectId
+  - label: String
+  - price: double
+  - status: BedStatusEnum
+  + addBed(roomId: ObjectId, price: double): Bed
+  + updateBed(price: double): Bed
+  + deleteBed(bedId: ObjectId): void
+  + confirmMoveIn(): Bed
+  + confirmMoveOut(): Bed
+}
+class Property {
+  - _id: ObjectId
+  - title: String
+  - type: PropertyTypeEnum
+  - price: double
+  - university: UniversityEnum
+  - area: String
+  - city: String
+  - address: String
+  - location: GeoPoint
+  - genderPolicy: GenderPolicyEnum
+  - photos: String[]
+  - bedsTotal: int
+  - status: PropertyStatusEnum
+  - rejectReason: String
+  - verifiedAt: Date
+  + create(title: String, type: PropertyTypeEnum, price: double): Property
+  + update(body: PropertyInput): Property
+  + submit(): Property
+  + review(decision: String, reason: String): PropertyStatusEnum
+  + remove(): void
+}
+class Admin {
+  + verifyUser(userId: ObjectId, verified: boolean): boolean
+}
+class Favorite {
+  - _id: ObjectId
+  - createdAt: Date
+  + add(propertyId: ObjectId): void
+  + remove(propertyId: ObjectId): void
+}
+class Faq {
+  - _id: ObjectId
+  - question: String
+  - answer: String
+  - language: LanguageEnum
+  - isActive: boolean
+  + createFaq(body: FaqInput): Faq
+  + updateFaq(body: FaqInput): Faq
+  + removeFaq(): void
+}
+class User {
+  - _id: ObjectId
+  - fullName: String
+  - email: String
+  - password: String
+  - phone: String
+  - phoneHash: String
+  - role: RoleEnum
+  - gender: GenderEnum
+  - language: LanguageEnum
+  - confirmEmail: Date
+  - changeCredentialTime: Date
+  - verifiedAt: Date
+  + signup(inputs: SignupInput): User
+  + confirmEmail(email: String, otp: String): void
+  + login(identifier: String, password: String): Credentials
+  + updateProfile(body: ProfileInput): User
+  + switchRole(role: RoleEnum): RoleEnum
+}
+class EmergencyContact {
+  - name: String
+  - relation: String
+  - phone: String
+}
+class Room {
+  - _id: ObjectId
+  - name: String
+  - label: String
+  + addRoom(name: String, beds: BedInput[]): Room
+  + deleteRoom(roomId: ObjectId): void
+}
+class Student {
+  - university: UniversityEnum
+  - faculty: String
+  - studentId: String
+  + search(query: String, limit: int): SearchResult
+}
+class Booking {
+  - _id: ObjectId
+  - code: String
+  - moveInDate: Date
+  - durationMonths: int
+  - pricePerMonth: double
+  - status: BookingStatusEnum
+  - rejectReason: String
+  - approvedAt: Date
+  - movedInAt: Date
+  - movedOutAt: Date
+  + create(bedId: ObjectId, moveInDate: Date, durationMonths: int): Booking
+  + approve(): Booking
+  + reject(reason: String): Booking
+  + cancel(): BookingStatusEnum
+}
+
+Owner "1" -- "0..*" Property : lists
+Admin "0..*" -- "0..*" Property : reviews
+Property "1" -- "0..*" Favorite : is saved in
+Admin "0..*" -- "0..*" Faq : manages
+User <|-- Admin
+Owner "1" -- "0..*" Booking : answers
+User <|-- Student
+Room "1" *-- "0..30" Bed : contains
+User "1" -- "0..*" Notification : receives
+Student "1" -- "0..3" Group : creates
+Student "1" -- "0..*" Booking : makes
+Student "1" -- "0..*" Favorite : saves
+Bed "1" -- "0..*" Booking : is requested in
+Property "1" *-- "0..10" Room : contains
+User <|-- Owner
+Student "0..1" -- "0..*" Bed : occupies
+User "1" *-- "0..1" EmergencyContact : has
+Group "0..*" o-- "1..8" Student : has members
+@enduml

@@ -1,0 +1,64 @@
+@startuml
+title Sequence Diagram: Publish Listing
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam shadowing false
+skinparam backgroundColor White
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor Black
+
+actor Owner
+participant PropertyController
+participant PropertyService
+participant PropertyRepo
+participant BedRepo
+participant CloudService
+
+Owner -> PropertyController : POST /property
+PropertyController -> PropertyService : create(body, user)
+PropertyService -> PropertyRepo : create(data, status draft)
+PropertyRepo --> PropertyService : property
+PropertyService --> PropertyController : property
+PropertyController --> Owner : 201 Created
+
+loop for each room
+  Owner -> PropertyController : POST /property/:propertyId/rooms
+  PropertyController -> PropertyService : addRoom(propertyId, body, user)
+  PropertyService -> BedRepo : create(beds)
+  BedRepo --> PropertyService : beds
+  PropertyService -> PropertyRepo : findOneAndUpdate(push room)
+  PropertyRepo --> PropertyService : property
+  PropertyService --> PropertyController : room, beds
+  PropertyController --> Owner : 201 Created
+end
+
+Owner -> PropertyController : POST /property/:propertyId/photos
+PropertyController -> PropertyService : uploadPhotos(propertyId, files, user)
+PropertyService -> CloudService : uploadAssets(files, path)
+CloudService --> PropertyService : keys
+PropertyService -> PropertyRepo : findOneAndUpdate(push photos)
+PropertyRepo --> PropertyService : property
+PropertyService --> PropertyController : photos
+PropertyController --> Owner : 201 Created
+
+Owner -> PropertyController : PATCH /property/:propertyId/submit
+PropertyController -> PropertyService : submit(propertyId, user)
+PropertyService -> PropertyRepo : findOne({ _id, owner })
+PropertyRepo --> PropertyService : property
+PropertyService -> PropertyService : check required fields, beds, 3 photos
+
+alt draft or rejected, and complete
+  PropertyService -> PropertyRepo : findOneAndUpdate(status underReview)
+  PropertyRepo --> PropertyService : updated
+  PropertyService --> PropertyController : updated
+  PropertyController --> Owner : 200 OK
+else listing is incomplete
+  PropertyService --> PropertyController : BadRequestException(missing)
+  PropertyController --> Owner : 400 Bad Request
+else wrong status
+  PropertyService --> PropertyController : ConflictException
+  PropertyController --> Owner : 409 Conflict
+end
+@enduml

@@ -1,0 +1,57 @@
+@startuml
+title Sequence Diagram: Request Booking
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam shadowing false
+skinparam backgroundColor White
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor Black
+
+actor Student
+participant BookingController
+participant BookingService
+participant BedRepo
+participant PropertyRepo
+participant BookingRepo
+participant NotificationService
+
+Student -> BookingController : POST /booking
+BookingController -> BookingService : create({ bedId, moveInDate, durationMonths }, user)
+BookingService -> BedRepo : findById(bedId)
+BedRepo --> BookingService : bed
+BookingService -> PropertyRepo : findOne({ _id, status active })
+PropertyRepo --> BookingService : property
+
+alt bed or active property not found
+  BookingService --> BookingController : NotFoundException
+  BookingController --> Student : 404 Not Found
+else bed is not available
+  BookingService --> BookingController : ConflictException
+  BookingController --> Student : 409 Conflict
+else policy is restricted and profile has no gender
+  BookingService --> BookingController : BadRequestException
+  BookingController --> Student : 400 Bad Request
+else gender does not match the policy
+  BookingService --> BookingController : ForbiddenException
+  BookingController --> Student : 403 Forbidden
+else bed is free and gender is accepted
+  BookingService -> BookingRepo : findOne(live request for this bed)
+  BookingRepo --> BookingService : liveRequest
+  BookingService -> BookingRepo : countDocuments(pending of student)
+  BookingRepo --> BookingService : pendingCount
+  alt no live request and pendingCount < 5
+    BookingService -> BookingService : generateCode()
+    BookingService -> BookingRepo : create(data)
+    BookingRepo --> BookingService : booking
+    BookingService -> NotificationService : notify(owner, "New booking request")
+    NotificationService --> BookingService : void
+    BookingService --> BookingController : booking
+    BookingController --> Student : 201 Created
+  else duplicate request or limit reached
+    BookingService --> BookingController : ConflictException
+    BookingController --> Student : 409 Conflict
+  end
+end
+@enduml

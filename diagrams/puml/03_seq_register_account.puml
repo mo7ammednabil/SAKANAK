@@ -1,0 +1,70 @@
+@startuml
+title Sequence Diagram: Register Account
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam shadowing false
+skinparam backgroundColor White
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor Black
+
+actor Visitor
+participant AuthController
+participant AuthService
+participant UserRepo
+database Redis
+participant EmailSender
+
+Visitor -> AuthController : POST /auth/signup
+AuthController -> AuthService : signup(inputs)
+AuthService -> UserRepo : findOne({ email })
+UserRepo --> AuthService : existEmail
+AuthService -> UserRepo : findOne({ phoneHash })
+UserRepo --> AuthService : existPhone
+
+alt email and phone are new
+  AuthService -> UserRepo : create(data)
+  note right of UserRepo : pre-save hook hashes the password,\nencrypts the phone, stores phoneHash
+  UserRepo --> AuthService : user
+  AuthService -> AuthService : sendEmailOTP(email, "ConfirmEmail")
+  AuthService -> Redis : setValue(otp key, hashed OTP, ttl)
+  AuthService -> EmailSender : sendEmail(to, subject, html)
+  alt email sent
+    EmailSender --> AuthService : sent
+    AuthService --> AuthController : formatted user
+    AuthController --> Visitor : 201 Created
+  else email failed
+    EmailSender --> AuthService : error
+    AuthService -> Redis : deleteKey(otp key)
+    AuthService -> UserRepo : deleteOne({ _id })
+    AuthService --> AuthController : InternalServerErrorException
+    AuthController --> Visitor : 500 Internal Server Error
+  end
+else email or phone already exists
+  AuthService --> AuthController : ConflictException
+  AuthController --> Visitor : 409 Conflict
+end
+
+Visitor -> AuthController : PATCH /auth/confirm_otp
+AuthController -> AuthService : confirmEmail(email, otp)
+AuthService -> UserRepo : findOne({ email, not confirmed })
+UserRepo --> AuthService : user
+AuthService -> AuthService : verifyOTP(email, "ConfirmEmail", otp)
+AuthService -> Redis : getValue(otp key)
+Redis --> AuthService : hashed OTP
+
+alt code is correct
+  AuthService -> Redis : deleteKey(otp key, attempts key)
+  AuthService -> UserRepo : save confirmEmail date
+  AuthService --> AuthController : void
+  AuthController --> Visitor : 200 OK
+else code is wrong or expired
+  AuthService -> Redis : incr(attempts key)
+  AuthService --> AuthController : BadRequestException
+  AuthController --> Visitor : 400 Bad Request
+else too many wrong attempts
+  AuthService --> AuthController : TooManyRequestsException
+  AuthController --> Visitor : 429 Too Many Requests
+end
+@enduml

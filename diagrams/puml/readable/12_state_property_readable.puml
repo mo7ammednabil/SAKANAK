@@ -1,0 +1,31 @@
+@startuml
+title State Diagram: Property Lifecycle
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam shadowing false
+skinparam backgroundColor White
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor Black
+
+[*] --> Draft : create()
+
+Draft : being prepared by the owner
+UnderReview : locked, waiting for the admin
+Active : visible, bookable, in the AI index
+Rejected : needs changes, reason is stored
+Archived : hidden, booking history is kept
+
+Draft --> UnderReview : submit() [complete, 3+ photos]
+UnderReview --> Active : review(approve)
+UnderReview --> Rejected : review(reject, reason)
+Rejected --> UnderReview : submit() [complete]
+Active --> Archived : remove() [past bookings, none live]
+Active --> [*] : remove() [no bookings]
+Draft --> [*] : remove()
+Rejected --> [*] : remove()
+UnderReview --> [*] : remove()
+Archived --> [*]
+@enduml

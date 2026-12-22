@@ -1,0 +1,30 @@
+@startuml
+title State Diagram: Booking Lifecycle
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam shadowing false
+skinparam backgroundColor White
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor Black
+
+MovedOut : stay is closed
+Cancelled : withdrawn by the student
+MovedIn : student lives in the bed
+Pending : waiting for the owner
+Approved : bed is held, contact is visible
+Rejected : refused, or bed given to another
+
+Approved --> Cancelled : cancel() / release bed
+Rejected --> [*]
+Pending --> Rejected : reject() or approve() [rival request wins]
+MovedIn --> MovedOut : confirmMoveOut()
+Pending --> Approved : approve() [bed is available]
+Approved --> MovedIn : confirmMoveIn()
+Pending --> Cancelled : cancel()
+Cancelled ---> [*]
+MovedOut --> [*]
+[*] --> Pending : create()
+@enduml

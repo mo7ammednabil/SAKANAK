@@ -1,0 +1,60 @@
+@startuml
+title Sequence Diagram: Approve Booking
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam shadowing false
+skinparam backgroundColor White
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor Black
+
+actor Owner
+participant BookingController
+participant BookingService
+participant BookingRepo
+participant BedRepo
+participant AiSyncService
+participant NotificationService
+
+Owner -> BookingController : PATCH /booking/:bookingId/approve
+BookingController -> BookingService : approve(bookingId, owner)
+BookingService -> BookingRepo : findOne({ _id, ownerId, status pending })
+BookingRepo --> BookingService : booking
+
+alt request not found or already handled
+  BookingService --> BookingController : NotFoundException
+  BookingController --> Owner : 404 Not Found
+else request is pending
+  BookingService -> BedRepo : findOneAndUpdate(available to pending)
+  note right of BedRepo : atomic: only one request\ncan win the bed
+  BedRepo --> BookingService : bed or null
+  alt bed was still available
+    BookingService ->> AiSyncService : syncBed(bedId)
+    BookingService -> BookingRepo : findOneAndUpdate(pending to approved)
+    BookingRepo --> BookingService : approved or null
+    alt request was still pending
+      BookingService -> BookingRepo : find(other pending requests for the bed)
+      BookingRepo --> BookingService : others
+      opt rival requests exist
+        BookingService -> BookingRepo : updateMany(others to rejected)
+        loop for each rival request
+          BookingService -> NotificationService : notify(student, "Request not accepted")
+        end
+      end
+      BookingService -> NotificationService : notify(student, "Booking approved")
+      NotificationService --> BookingService : void
+      BookingService --> BookingController : approved
+      BookingController --> Owner : 200 OK
+    else student changed it meanwhile
+      BookingService -> BedRepo : findOneAndUpdate(bed back to available)
+      BookingService ->> AiSyncService : syncBed(bedId)
+      BookingService --> BookingController : ConflictException
+      BookingController --> Owner : 409 Conflict
+    end
+  else bed is no longer available
+    BookingService --> BookingController : ConflictException
+    BookingController --> Owner : 409 Conflict
+  end
+end
+@enduml
