@@ -1,0 +1,51 @@
+@startuml
+title Sequence Diagram: Search with AI Assistant
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam shadowing false
+skinparam backgroundColor White
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor Black
+
+actor Student
+participant AssistantController
+participant AssistantService
+participant AiService
+participant BedRepo
+participant FaqRepo
+participant PropertyRepo
+participant PropertyService
+
+Student -> AssistantController : POST /assistant/search
+AssistantController -> AssistantService : search(body, user)
+AssistantService -> AiService : search(request)
+note right of AiService : HTTP POST /search with X-API-Key\nto the FastAPI + ChromaDB service
+
+alt AI service answers
+  AiService --> AssistantService : ranked document IDs
+  AssistantService -> AssistantService : idsOf(results, type)
+  par
+    AssistantService -> BedRepo : find(bedIds, status available)
+    BedRepo --> AssistantService : beds
+  else
+    AssistantService -> FaqRepo : find(faqIds, isActive true)
+    FaqRepo --> AssistantService : faqs
+  end
+  AssistantService -> PropertyRepo : find(propertyIds, status active)
+  PropertyRepo --> AssistantService : properties
+  AssistantService -> PropertyService : formatCards(properties, user)
+  note right of PropertyService : hides address and phone,\nrounds the location
+  PropertyService --> AssistantService : cards
+  loop for each ranked result, up to the limit
+    AssistantService -> AssistantService : recheck filters, keep AI order
+  end
+  AssistantService --> AssistantController : message, total, results
+  AssistantController --> Student : 200 OK
+else AI service unreachable or too slow
+  AiService --> AssistantService : ServiceUnavailableException
+  AssistantService --> AssistantController : ServiceUnavailableException
+  AssistantController --> Student : 503 Service Unavailable
+end
+@enduml

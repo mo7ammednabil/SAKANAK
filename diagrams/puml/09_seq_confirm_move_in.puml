@@ -1,0 +1,49 @@
+@startuml
+title Sequence Diagram: Confirm Move-In
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam shadowing false
+skinparam backgroundColor White
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor Black
+
+actor Owner
+participant OccupancyController
+participant OccupancyService
+participant BedRepo
+participant PropertyRepo
+participant BookingRepo
+participant NotificationService
+
+Owner -> OccupancyController : PATCH /occupancy/beds/:bedId/move-in
+OccupancyController -> OccupancyService : confirmMoveIn(bedId, owner)
+OccupancyService -> BedRepo : findById(bedId)
+BedRepo --> OccupancyService : bed
+OccupancyService -> PropertyRepo : findOne({ _id, owner })
+PropertyRepo --> OccupancyService : property
+
+alt bed or owned property not found
+  OccupancyService --> OccupancyController : NotFoundException
+  OccupancyController --> Owner : 404 Not Found
+else bed is not held by an approved booking
+  OccupancyService --> OccupancyController : ConflictException
+  OccupancyController --> Owner : 409 Conflict
+else bed is held by an approved booking
+  OccupancyService -> BookingRepo : findOneAndUpdate(approved to movedIn)
+  BookingRepo --> OccupancyService : booking
+  OccupancyService -> BedRepo : findOneAndUpdate(pending to occupied)
+  BedRepo --> OccupancyService : updatedBed or null
+  alt bed updated
+    OccupancyService -> NotificationService : notify(student, "Move-in confirmed")
+    NotificationService --> OccupancyService : void
+    OccupancyService --> OccupancyController : updatedBed
+    OccupancyController --> Owner : 200 OK
+  else bed changed meanwhile
+    OccupancyService -> BookingRepo : findOneAndUpdate(back to approved)
+    OccupancyService --> OccupancyController : ConflictException
+    OccupancyController --> Owner : 409 Conflict
+  end
+end
+@enduml
