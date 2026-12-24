@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="bachend/logo.png" alt="SAKANAK logo" width="120"/>
+<img src="backend/logo.png" alt="SAKANAK logo" width="120"/>
 
 # SAKANAK
 
